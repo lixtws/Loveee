@@ -1,0 +1,2452 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Історія нашого кохання</title>
+  <style>
+    /* =====================================================================
+       BASE RESET, RESPONSIVE 100dvh & DESIGN TOKENS
+       ===================================================================== */
+    :root {
+      --glass-bg: rgba(14, 18, 38, 0.56);
+      --glass-border: rgba(253, 228, 184, 0.28);
+      --accent: #fde4b8;
+      --accent-2: #ff8fab;
+      --text-main: #fff8f2;
+      --text-muted: rgba(255, 240, 230, 0.78);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea {
+      user-select: text;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #090b1d;
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    .font-serif-ua {
+      font-family: Georgia, "Times New Roman", "Palatino Linotype", serif;
+    }
+
+    .font-script-ua {
+      font-family: "Snell Roundhand", "Apple Chancery", "Segoe Script", "Lucida Handwriting", "Brush Script MT", Georgia, serif;
+      font-style: italic;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    #scene-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* SVG Overlay for crisp calligraphic stroke-dashoffset draw-on */
+    #calligraphy-overlay {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 10%;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 1.25rem;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+
+    #calligraphy-svg {
+      width: min(92vw, 820px);
+      height: auto;
+      overflow: visible;
+    }
+
+    .calligraphy-stroke {
+      font-family: "Snell Roundhand", "Apple Chancery", "Segoe Script", "Lucida Handwriting", Georgia, serif;
+      font-style: italic;
+      font-weight: 500;
+      fill: rgba(255, 245, 240, 0);
+      stroke: var(--accent);
+      stroke-width: 1.9px;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 0 14px rgba(255, 165, 180, 0.78));
+    }
+
+    .confession-to {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: clamp(1.1rem, 2.8vw, 1.55rem);
+      color: var(--accent);
+      letter-spacing: 0.04em;
+      margin-bottom: -0.35rem;
+      text-shadow: 0 2px 14px rgba(8, 8, 26, 0.92);
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    .confession-sub {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: clamp(1.05rem, 2.8vw, 1.65rem);
+      color: #fff0f4;
+      max-width: 640px;
+      line-height: 1.4;
+      margin-top: -0.25rem;
+      text-shadow: 0 2px 18px rgba(8, 8, 26, 0.96);
+      opacity: 0;
+      transform: translateY(12px);
+    }
+
+    .confession-from {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(0.95rem, 2.2vw, 1.18rem);
+      color: var(--accent);
+      margin-top: 0.65rem;
+      letter-spacing: 0.06em;
+      text-shadow: 0 2px 14px rgba(8, 8, 26, 0.95);
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    /* Poetic Subtitles */
+    #subtitle-box {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(6.4rem + var(--safe-bottom));
+      z-index: 14;
+      display: flex;
+      justify-content: center;
+      padding: 0 1.25rem;
+      pointer-events: none;
+    }
+
+    #subtitle-text {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: clamp(1.12rem, 3vw, 1.75rem);
+      line-height: 1.38;
+      text-align: center;
+      color: #fff6ee;
+      max-width: 720px;
+      text-shadow: 0 2px 16px rgba(6, 7, 22, 0.95), 0 0 28px rgba(6, 7, 22, 0.8);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+
+    #subtitle-text.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Glass Panels & Buttons */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
+    }
+
+    /* Top HUD */
+    #top-hud {
+      position: absolute;
+      top: calc(0.9rem + var(--safe-top));
+      left: 1rem;
+      right: 1rem;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      transition: opacity 0.55s ease;
+    }
+
+    #top-hud > * {
+      pointer-events: auto;
+    }
+
+    #scene-badge {
+      padding: 0.48rem 0.95rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      box-shadow: 0 0 10px var(--accent-2);
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      transform: scale(1.06);
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(253, 228, 184, 0.52);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Finale Action Buttons */
+    #finale-actions {
+      position: absolute;
+      left: 50%;
+      bottom: calc(6.5rem + var(--safe-bottom));
+      transform: translateX(-50%) translateY(14px);
+      z-index: 22;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+      width: min(92vw, 460px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.75s ease, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #finale-actions.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .pill-action {
+      padding: 0.72rem 1.35rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid rgba(253, 228, 184, 0.45);
+      color: #fff8f2;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+    }
+
+    .pill-action.primary {
+      background: linear-gradient(135deg, rgba(255, 117, 151, 0.78), rgba(235, 168, 92, 0.72));
+      box-shadow: 0 8px 26px rgba(255, 117, 151, 0.38);
+    }
+
+    .pill-action.secondary {
+      background: rgba(18, 22, 48, 0.62);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .pill-action:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 10px 30px rgba(253, 228, 184, 0.28);
+    }
+
+    /* Bottom Control Dock */
+    #control-dock {
+      position: absolute;
+      left: 50%;
+      bottom: calc(0.85rem + var(--safe-bottom));
+      transform: translateX(-50%);
+      z-index: 25;
+      width: min(94vw, 760px);
+      border-radius: 20px;
+      padding: 0.65rem 0.9rem 0.7rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      transition: opacity 0.55s ease, transform 0.45s ease;
+    }
+
+    .ui-dim {
+      opacity: 0.28 !important;
+    }
+
+    .ui-dim:hover, .ui-dim:focus-within {
+      opacity: 1 !important;
+    }
+
+    .dock-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .dock-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.18s ease;
+    }
+
+    .dock-btn.play-main {
+      width: 38px;
+      height: 38px;
+      background: var(--accent);
+      color: #161833;
+      border-color: transparent;
+    }
+
+    .dock-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      transform: scale(1.06);
+    }
+
+    .dock-btn.play-main:hover {
+      background: #fff0d1;
+    }
+
+    .speed-btn {
+      min-width: 40px;
+      height: 30px;
+      padding: 0 0.5rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Custom Timeline */
+    .timeline-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+
+    input[type="range"].timeline-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].timeline-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(253, 228, 184, 0.9);
+      cursor: pointer;
+    }
+
+    input[type="range"].timeline-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: none;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(253, 228, 184, 0.9);
+      cursor: pointer;
+    }
+
+    .time-readout {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      min-width: 34px;
+      text-align: right;
+    }
+
+    .chapters-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.35rem;
+    }
+
+    .chapter-chip {
+      padding: 0.28rem 0.35rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .chapter-chip.active {
+      background: rgba(253, 228, 184, 0.22);
+      border-color: rgba(253, 228, 184, 0.55);
+      color: var(--accent);
+    }
+
+    /* Intro Splash Overlay (Transparent over live starry lake preview) */
+    #intro-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1.5rem;
+      background: radial-gradient(circle at 50% 45%, rgba(20, 18, 46, 0.12) 0%, rgba(7, 9, 24, 0.56) 100%);
+      transition: opacity 0.9s ease, visibility 0.9s ease;
+    }
+
+    #intro-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .intro-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: clamp(2.1rem, 6vw, 3.8rem);
+      font-weight: 500;
+      color: #fff6e8;
+      text-shadow: 0 4px 26px rgba(10, 8, 28, 0.9), 0 0 32px rgba(255, 165, 185, 0.35);
+      margin-bottom: 0.65rem;
+    }
+
+    .intro-sub {
+      font-size: clamp(0.92rem, 2.3vw, 1.08rem);
+      color: var(--text-muted);
+      max-width: 440px;
+      line-height: 1.5;
+      margin-bottom: 2rem;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
+    }
+
+    #start-btn {
+      position: relative;
+      padding: 0.95rem 2.2rem;
+      border-radius: 999px;
+      border: 1px solid rgba(253, 228, 184, 0.68);
+      background: linear-gradient(135deg, rgba(255, 117, 151, 0.34), rgba(253, 228, 184, 0.24));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #fff9f0;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      box-shadow: 0 10px 35px rgba(255, 117, 151, 0.35), 0 0 0 0 rgba(253, 228, 184, 0.45);
+      animation: pulseStart 2.4s ease-in-out infinite;
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+
+    #start-btn:hover {
+      transform: scale(1.06);
+      background: linear-gradient(135deg, rgba(255, 117, 151, 0.5), rgba(253, 228, 184, 0.35));
+    }
+
+    @keyframes pulseStart {
+      0%, 100% { box-shadow: 0 10px 35px rgba(255, 117, 151, 0.35), 0 0 0 0 rgba(253, 228, 184, 0.42); }
+      55% { box-shadow: 0 10px 42px rgba(255, 117, 151, 0.5), 0 0 0 16px rgba(253, 228, 184, 0); }
+    }
+
+    /* Personalization Drawer */
+    #settings-panel {
+      position: absolute;
+      top: calc(4.1rem + var(--safe-top));
+      right: 1rem;
+      z-index: 45;
+      width: min(92vw, 330px);
+      border-radius: 20px;
+      padding: 1.05rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.72rem;
+      opacity: 0;
+      transform: translateY(-10px) scale(0.97);
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s ease;
+    }
+
+    #settings-panel.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 0.26rem;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 0.5rem 0.72rem;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(8, 10, 24, 0.55);
+      color: #fff8f2;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .field-input:focus {
+      border-color: rgba(253, 228, 184, 0.65);
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.35rem;
+    }
+
+    .theme-btn {
+      padding: 0.42rem 0.3rem;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .theme-btn.active {
+      border-color: var(--accent);
+      background: rgba(253, 228, 184, 0.2);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .copy-link-btn {
+      width: 100%;
+      padding: 0.62rem 0.9rem;
+      border-radius: 12px;
+      border: 1px solid rgba(253, 228, 184, 0.45);
+      background: linear-gradient(135deg, rgba(255, 117, 151, 0.42), rgba(253, 228, 184, 0.28));
+      color: #fff9f2;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.2s ease;
+    }
+
+    .copy-link-btn:hover {
+      transform: translateY(-1px);
+      background: linear-gradient(135deg, rgba(255, 117, 151, 0.56), rgba(253, 228, 184, 0.4));
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: absolute;
+      top: calc(4.3rem + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 60;
+      padding: 0.5rem 1rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      color: var(--accent);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Music Visualizer Mini Bars */
+    .music-bars {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      height: 12px;
+    }
+    .music-bars span {
+      display: block;
+      width: 2.2px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--accent);
+      transition: height 0.2s ease;
+    }
+    .music-on .music-bars span:nth-child(1) { animation: barPulse 0.85s ease-in-out infinite; }
+    .music-on .music-bars span:nth-child(2) { animation: barPulse 0.85s ease-in-out 0.18s infinite; }
+    .music-on .music-bars span:nth-child(3) { animation: barPulse 0.85s ease-in-out 0.36s infinite; }
+
+    @keyframes barPulse {
+      0%, 100% { height: 4px; }
+      50% { height: 12px; }
+    }
+
+    @media (max-width: 520px) {
+      #scene-badge { font-size: 0.72rem; padding: 0.42rem 0.75rem; }
+      #control-dock { padding: 0.55rem 0.7rem 0.6rem; border-radius: 16px; }
+      .chapter-chip { font-size: 0.68rem; padding: 0.24rem 0.2rem; }
+      #subtitle-box { bottom: calc(6.1rem + var(--safe-bottom)); }
+      #finale-actions { bottom: calc(6.15rem + var(--safe-bottom)); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Fullscreen High-DPI 2D Vector Canvas -->
+    <canvas id="scene-canvas" aria-label="Інтерактивна 2D-векторна анімація кохання"></canvas>
+
+    <!-- Calligraphic SVG Reveal (Scene 4) -->
+    <div id="calligraphy-overlay">
+      <div id="confession-to" class="confession-to"></div>
+      <svg id="calligraphy-svg" viewBox="0 0 880 150" xmlns="http://www.w3.org/2000/svg">
+        <text id="calligraphy-text" x="50%" y="98" text-anchor="middle" font-size="94" class="calligraphy-stroke">Я кохаю тебе</text>
+      </svg>
+      <div id="confession-sub" class="confession-sub">І хочу бути поруч у кожній історії</div>
+      <div id="confession-from" class="confession-from"></div>
+    </div>
+
+    <!-- Poetic Subtitles (Scenes 1-3) -->
+    <div id="subtitle-box">
+      <p id="subtitle-text"></p>
+    </div>
+
+    <!-- Finale Action Buttons (Scene 4 end) -->
+    <div id="finale-actions">
+      <button id="btn-celebrate" class="pill-action primary" type="button">
+        <span>✨</span><span>Святкувати ще</span>
+      </button>
+      <button id="btn-watch-again" class="pill-action secondary" type="button">
+        <span>↺</span><span>Подивитися знову</span>
+      </button>
+    </div>
+
+    <!-- Top Minimal HUD -->
+    <header id="top-hud">
+      <div id="scene-badge" class="glass">
+        <span class="badge-dot"></span>
+        <span id="scene-label">Сцена 1 • Зустріч</span>
+      </div>
+      <div style="display:flex; gap:0.5rem;">
+        <button id="btn-settings" class="icon-btn" type="button" title="Персоналізація" aria-label="Персоналізація">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom Minimal Glass Control Dock -->
+    <footer id="control-dock" class="glass">
+      <div class="dock-row">
+        <button id="btn-play" class="dock-btn play-main" type="button" title="Пауза / Відтворення" aria-label="Пауза або відтворення">
+          <svg id="icon-pause" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1.5"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1.5"></rect>
+          </svg>
+          <svg id="icon-play" style="display:none; margin-left:2px;" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z"></path>
+          </svg>
+        </button>
+
+        <button id="btn-sound" class="dock-btn" type="button" title="Звук" aria-label="Увімкнути або вимкнути звук">
+          <span class="music-bars" id="sound-bars"><span></span><span></span><span></span></span>
+        </button>
+
+        <div class="timeline-wrap">
+          <input id="timeline" class="timeline-slider" type="range" min="0" max="1000" value="0" aria-label="Таймлайн">
+          <span id="time-readout" class="time-readout">0:00</span>
+        </div>
+
+        <button id="btn-speed" class="speed-btn" type="button" title="Швидкість відтворення">1x</button>
+
+        <button id="btn-replay" class="dock-btn" type="button" title="Повтор" aria-label="Подивитися спочатку">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="chapters-row" aria-label="Сцени">
+        <button class="chapter-chip active" data-time="0" type="button">1. Зустріч</button>
+        <button class="chapter-chip" data-time="11" type="button">2. Поруч</button>
+        <button class="chapter-chip" data-time="22" type="button">3. Небо</button>
+        <button class="chapter-chip" data-time="33" type="button">4. Зізнання</button>
+      </nav>
+    </footer>
+
+    <!-- Compact Personalization Panel -->
+    <aside id="settings-panel" class="glass" aria-label="Налаштування історії">
+      <div class="panel-header">
+        <span>Персоналізація</span>
+        <button id="btn-close-settings" class="dock-btn" style="width:28px;height:28px;" type="button" aria-label="Закрити">✕</button>
+      </div>
+
+      <div>
+        <label class="field-label" for="input-to">Ім’я коханої (необов’язково)</label>
+        <input id="input-to" class="field-input" type="text" maxlength="32" placeholder="Наприклад: Оленко">
+      </div>
+
+      <div>
+        <label class="field-label" for="input-msg">Текст зізнання</label>
+        <input id="input-msg" class="field-input" type="text" maxlength="38" value="Я кохаю тебе">
+      </div>
+
+      <div>
+        <label class="field-label" for="input-sub">Підпис під зізнанням</label>
+        <input id="input-sub" class="field-input" type="text" maxlength="72" value="І хочу бути поруч у кожній історії">
+      </div>
+
+      <div>
+        <label class="field-label" for="input-from">Від кого (необов’язково)</label>
+        <input id="input-from" class="field-input" type="text" maxlength="32" placeholder="Наприклад: Твій Андрій">
+      </div>
+
+      <div>
+        <span class="field-label">Настрій / палітра</span>
+        <div class="theme-grid">
+          <button class="theme-btn active" data-theme="warm" type="button">Теплий вечір</button>
+          <button class="theme-btn" data-theme="winter" type="button">Зимова казка</button>
+          <button class="theme-btn" data-theme="sakura" type="button">Сакура</button>
+        </div>
+      </div>
+
+      <button id="btn-copy-link" class="copy-link-btn" type="button">Скопіювати посилання</button>
+    </aside>
+
+    <!-- Transparent Intro Splash Over Live Animated Preview -->
+    <section id="intro-overlay">
+      <h1 class="intro-title">Історія одного погляду</h1>
+      <p class="intro-sub">Маленький анімований фільм про тепло, зоряне небо й те, як важливо бути поруч.</p>
+      <button id="start-btn" type="button">
+        <span>Дивитися історію</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5v14l11-7z"></path>
+        </svg>
+      </button>
+    </section>
+
+    <!-- Subtle Toast -->
+    <div id="toast" class="glass">Посилання скопійовано ✨</div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. CONFIGURATION, STATE & URL HASH PERSONALIZATION
+         ===================================================================== */
+      const DURATION = 44.0; // 4 acts x 11 seconds
+      const THEMES = {
+        warm: {
+          name: 'Теплий вечір',
+          sky1Start: '#f5b09a', sky1Mid: '#b55f80', sky1Low: '#2b2458',
+          skyNightTop: '#070b22', skyNightMid: '#181c45', skyNightLow: '#422657',
+          aurora1: 'rgba(255, 165, 190, 0.14)', aurora2: 'rgba(253, 224, 165, 0.12)',
+          waterTop: '#241e4d', waterLow: '#080b1e',
+          mountainFar: '#27204d', mountainMid: '#181538', ground: '#0f0e26',
+          lampCore: '#fff6d1', lampGlow: '#ffad5e',
+          lanternTop: '#fff9cc', lanternMid: '#ffc56b', lanternLow: '#ff7048',
+          accent: '#fde4b8', accent2: '#ff8fab',
+          particleMode: 'firefly',
+          petalColors: ['#fde4b8', '#ffad7a', '#ff8fab', '#fff3c4']
+        },
+        winter: {
+          name: 'Зимова казка',
+          sky1Start: '#9ec6e8', sky1Mid: '#5870a8', sky1Low: '#1d2754',
+          skyNightTop: '#050b1d', skyNightMid: '#102247', skyNightLow: '#203c66',
+          aurora1: 'rgba(110, 225, 255, 0.16)', aurora2: 'rgba(175, 155, 255, 0.13)',
+          waterTop: '#16294d', waterLow: '#050c1d',
+          mountainFar: '#1f3258', mountainMid: '#13203d', ground: '#0d162c',
+          lampCore: '#fff7e0', lampGlow: '#ffd285',
+          lanternTop: '#fff9e6', lanternMid: '#ffd891', lanternLow: '#ff9666',
+          accent: '#e2f1ff', accent2: '#9be7ff',
+          particleMode: 'snow',
+          petalColors: ['#ffffff', '#d8f0ff', '#b9e2ff', '#fff4d4']
+        },
+        sakura: {
+          name: 'Сакура',
+          sky1Start: '#ffd0de', sky1Mid: '#c4729e', sky1Low: '#3a2257',
+          skyNightTop: '#0f0924', skyNightMid: '#2a1647', skyNightLow: '#5d295c',
+          aurora1: 'rgba(255, 148, 198, 0.17)', aurora2: 'rgba(255, 210, 228, 0.13)',
+          waterTop: '#331c4e', waterLow: '#0f0920',
+          mountainFar: '#392154', mountainMid: '#231438', ground: '#150c26',
+          lampCore: '#fff4df', lampGlow: '#ff9eb8',
+          lanternTop: '#fff5e4', lanternMid: '#ffbfd2', lanternLow: '#ff7597',
+          accent: '#ffd8e6', accent2: '#ff7ca8',
+          particleMode: 'sakura',
+          petalColors: ['#ffc2d4', '#ff99b8', '#ffe5ec', '#fde4b8']
+        }
+      };
+
+      const config = {
+        to: '',
+        msg: 'Я кохаю тебе',
+        sub: 'І хочу бути поруч у кожній історії',
+        from: '',
+        theme: 'warm'
+      };
+
+      function loadConfigFromHash() {
+        try {
+          const hash = window.location.hash.replace(/^#/, '');
+          if (!hash) return;
+          const params = new URLSearchParams(hash);
+          if (params.has('to')) config.to = params.get('to').slice(0, 32);
+          if (params.has('msg') && params.get('msg').trim()) config.msg = params.get('msg').trim().slice(0, 38);
+          if (params.has('sub')) config.sub = params.get('sub').slice(0, 72);
+          if (params.has('from')) config.from = params.get('from').slice(0, 32);
+          if (params.has('theme') && THEMES[params.get('theme')]) config.theme = params.get('theme');
+        } catch (err) {
+          // ignore malformed hash
+        }
+      }
+
+      function buildShareUrl() {
+        const params = new URLSearchParams();
+        if (config.to.trim()) params.set('to', config.to.trim());
+        if (config.msg.trim() && config.msg.trim() !== 'Я кохаю тебе') params.set('msg', config.msg.trim());
+        if (config.sub.trim() && config.sub.trim() !== 'І хочу бути поруч у кожній історії') params.set('sub', config.sub.trim());
+        if (config.from.trim()) params.set('from', config.from.trim());
+        if (config.theme !== 'warm') params.set('theme', config.theme);
+        const base = window.location.href.split('#')[0];
+        const q = params.toString();
+        return q ? `${base}#${q}` : base;
+      }
+
+      /* =====================================================================
+         2. MATH & EASING HELPERS
+         ===================================================================== */
+      const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const smooth = (a, b, x) => {
+        const t = clamp((x - a) / (b - a));
+        return t * t * (3 - 2 * t);
+      };
+      const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+      function hexToRgb(hex) {
+        const n = parseInt(hex.replace('#', ''), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+
+      function lerpColor(hexA, hexB, t) {
+        const [r1, g1, b1] = hexToRgb(hexA);
+        const [r2, g2, b2] = hexToRgb(hexB);
+        return `rgb(${Math.round(lerp(r1, r2, t))},${Math.round(lerp(g1, g2, t))},${Math.round(lerp(b1, b2, t))})`;
+      }
+
+      /* =====================================================================
+         3. DOM REFERENCES
+         ===================================================================== */
+      const canvas = document.getElementById('scene-canvas');
+      const ctx = canvas.getContext('2d');
+      const appEl = document.getElementById('app');
+
+      const introOverlay = document.getElementById('intro-overlay');
+      const startBtn = document.getElementById('start-btn');
+
+      const topHud = document.getElementById('top-hud');
+      const sceneLabel = document.getElementById('scene-label');
+      const controlDock = document.getElementById('control-dock');
+
+      const btnPlay = document.getElementById('btn-play');
+      const iconPause = document.getElementById('icon-pause');
+      const iconPlay = document.getElementById('icon-play');
+      const btnSound = document.getElementById('btn-sound');
+      const btnSpeed = document.getElementById('btn-speed');
+      const btnReplay = document.getElementById('btn-replay');
+      const timeline = document.getElementById('timeline');
+      const timeReadout = document.getElementById('time-readout');
+      const chapterChips = Array.from(document.querySelectorAll('.chapter-chip'));
+
+      const subtitleText = document.getElementById('subtitle-text');
+      const finaleActions = document.getElementById('finale-actions');
+      const btnCelebrate = document.getElementById('btn-celebrate');
+      const btnWatchAgain = document.getElementById('btn-watch-again');
+
+      const calligraphyOverlay = document.getElementById('calligraphy-overlay');
+      const calligraphyText = document.getElementById('calligraphy-text');
+      const confessionTo = document.getElementById('confession-to');
+      const confessionSub = document.getElementById('confession-sub');
+      const confessionFrom = document.getElementById('confession-from');
+
+      const btnSettings = document.getElementById('btn-settings');
+      const btnCloseSettings = document.getElementById('btn-close-settings');
+      const settingsPanel = document.getElementById('settings-panel');
+      const inputTo = document.getElementById('input-to');
+      const inputMsg = document.getElementById('input-msg');
+      const inputSub = document.getElementById('input-sub');
+      const inputFrom = document.getElementById('input-from');
+      const themeBtns = Array.from(document.querySelectorAll('.theme-btn'));
+      const btnCopyLink = document.getElementById('btn-copy-link');
+      const toastEl = document.getElementById('toast');
+
+      /* =====================================================================
+         4. CANVAS SIZING (High-DPI devicePixelRatio)
+         ===================================================================== */
+      let W = 0, H = 0, dpr = 1;
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        canvas.style.width = `${W}px`;
+        canvas.style.height = `${H}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      /* =====================================================================
+         5. PROCEDURAL WORLD ASSETS (Stars, City Lights, Grass, Lanterns, Heart)
+         ===================================================================== */
+      const stars = Array.from({ length: 140 }, () => ({
+        x: Math.random(),
+        y: Math.random() * 0.62,
+        r: Math.random() * 1.9 + 0.45,
+        phase: Math.random() * Math.PI * 2,
+        speed: Math.random() * 1.8 + 0.8,
+        tint: Math.random() > 0.35 ? '#fff8e8' : '#ffd6e4'
+      }));
+
+      const cityLights = Array.from({ length: 48 }, (_, i) => ({
+        x: 0.08 + (i / 48) * 0.84 + (Math.random() - 0.5) * 0.025,
+        y: Math.random() * 0.032,
+        r: Math.random() * 2 + 1.0,
+        phase: Math.random() * Math.PI * 2,
+        color: Math.random() > 0.4 ? '#ffd68a' : '#ff9eb8'
+      }));
+
+      const ambientParticles = Array.from({ length: 58 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        size: Math.random() * 3.2 + 1.4,
+        speedY: Math.random() * 0.055 + 0.018,
+        speedX: (Math.random() - 0.5) * 0.025,
+        phase: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 1.6
+      }));
+
+      const grassBlades = Array.from({ length: 90 }, (_, i) => ({
+        x: (i / 90) * 1.15 - 0.05 + (Math.random() - 0.5) * 0.015,
+        h: Math.random() * 26 + 16,
+        bend: Math.random() * 8 - 4,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      const clouds = Array.from({ length: 5 }, (_, i) => ({
+        x: i * 0.28 - 0.1,
+        y: 0.12 + (i % 3) * 0.11,
+        scale: 0.85 + Math.random() * 0.65,
+        speed: 0.006 + Math.random() * 0.004
+      }));
+
+      const finaleLanterns = Array.from({ length: 28 }, (_, i) => ({
+        x: 0.08 + Math.random() * 0.84,
+        offset: (i / 28) * 1.0 + Math.random() * 0.25,
+        speed: 0.05 + Math.random() * 0.035,
+        scale: 0.42 + Math.random() * 0.52,
+        sway: Math.random() * Math.PI * 2
+      }));
+
+      // Heart Constellation points (normalized around center)
+      const heartPoints = [];
+      const HEART_COUNT = 16;
+      for (let i = 0; i < HEART_COUNT; i++) {
+        const a = (i / HEART_COUNT) * Math.PI * 2;
+        const hx = 16 * Math.pow(Math.sin(a), 3);
+        const hy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+        heartPoints.push({ x: hx / 16, y: hy / 16 });
+      }
+
+      // Dynamic interactive FX
+      const fxParticles = [];
+      const userLanterns = [];
+      const shootingStars = [];
+
+      function spawnBurst(x, y, count = 16, includeRing = true) {
+        const th = THEMES[config.theme];
+        if (includeRing) {
+          fxParticles.push({ type: 'ring', x, y, r: 6, maxR: 62 + Math.random() * 24, alpha: 0.78, color: th.accent });
+        }
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const spd = 45 + Math.random() * 125;
+          const isHeart = Math.random() > 0.42;
+          fxParticles.push({
+            type: isHeart ? 'heart' : 'spark',
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - (isHeart ? 28 : 10),
+            size: isHeart ? 5 + Math.random() * 5.5 : 1.8 + Math.random() * 2.5,
+            rot: (Math.random() - 0.5) * 1.1,
+            vrot: (Math.random() - 0.5) * 2.4,
+            alpha: 1,
+            life: 0.9 + Math.random() * 0.9,
+            maxLife: 0.9 + Math.random() * 0.9,
+            color: th.petalColors[Math.floor(Math.random() * th.petalColors.length)]
+          });
+        }
+      }
+
+      function spawnUserLantern(x, y) {
+        userLanterns.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 16,
+          vy: -(38 + Math.random() * 34),
+          scale: 0.55 + Math.random() * 0.35,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.95
+        });
+      }
+
+      function triggerCelebrationCascade() {
+        const cx = W * 0.5;
+        const cy = H * 0.38;
+        spawnBurst(cx, cy, 28, true);
+        setTimeout(() => spawnBurst(W * 0.28, H * 0.42, 22, true), 220);
+        setTimeout(() => spawnBurst(W * 0.72, H * 0.42, 22, true), 440);
+        for (let i = 0; i < 9; i++) {
+          setTimeout(() => {
+            spawnUserLantern(W * (0.12 + Math.random() * 0.76), H * (0.68 + Math.random() * 0.14));
+          }, i * 160);
+        }
+      }
+
+      /* =====================================================================
+         6. WEB AUDIO API ROMANTIC SYNTH (Piano/Celesta + Warm Pad + Reverb)
+         ===================================================================== */
+      let audioCtx = null;
+      let masterGain = null;
+      let reverbNode = null;
+      let soundEnabled = false;
+      let musicTimer = null;
+      let stepIdx = 0;
+
+      // Evolving harmonic progression across 4 scenes
+      const SCENE_CHORDS = [
+        // Scene 1: Tender dusk (Fmaj7, Em7, Dm7, Cmaj7)
+        [[174.61, 220.00, 261.63, 329.63], [164.81, 196.00, 246.94, 293.66], [146.83, 174.61, 220.00, 261.63], [130.81, 164.81, 196.00, 246.94]],
+        // Scene 2: Warm walking (Am7, Fmaj7, C, G)
+        [[220.00, 261.63, 329.63, 392.00], [174.61, 220.00, 261.63, 329.63], [130.81, 164.81, 196.00, 261.63], [196.00, 246.94, 293.66, 392.00]],
+        // Scene 3: Starry ascent (Dm9, G13, Cmaj7, Fmaj7)
+        [[146.83, 220.00, 261.63, 329.63], [196.00, 246.94, 329.63, 392.00], [130.81, 196.00, 246.94, 329.63], [174.61, 261.63, 329.63, 440.00]],
+        // Scene 4: Emotional finale (Fmaj7, G6, Am9, Cmaj9)
+        [[174.61, 220.00, 261.63, 329.63], [196.00, 246.94, 293.66, 329.63], [220.00, 261.63, 329.63, 493.88], [130.81, 196.00, 246.94, 293.66]]
+      ];
+
+      function createReverbImpulse(ctxAudio, duration = 2.6, decay = 2.4) {
+        const rate = ctxAudio.sampleRate;
+        const length = Math.floor(rate * duration);
+        const impulse = ctxAudio.createBuffer(2, length, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          for (let i = 0; i < length; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+          }
+        }
+        return impulse;
+      }
+
+      function initAudio() {
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return;
+            audioCtx = new AudioContextClass();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.0001;
+
+            reverbNode = audioCtx.createConvolver();
+            reverbNode.buffer = createReverbImpulse(audioCtx, 2.5, 2.2);
+
+            const wetGain = audioCtx.createGain();
+            wetGain.gain.value = 0.38;
+            const dryGain = audioCtx.createGain();
+            dryGain.gain.value = 0.72;
+
+            masterGain.connect(dryGain);
+            masterGain.connect(reverbNode);
+            reverbNode.connect(wetGain);
+            dryGain.connect(audioCtx.destination);
+            wetGain.connect(audioCtx.destination);
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (err) {
+          // Safe fallback if audio blocked
+        }
+      }
+
+      function playNote(freq, startOffset, dur, peak, type = 'sine') {
+        if (!audioCtx || !masterGain || !soundEnabled) return;
+        const now = audioCtx.currentTime + startOffset;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(peak, now + 0.035);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + dur + 0.05);
+      }
+
+      function playMusicStep() {
+        if (!audioCtx || !soundEnabled || !isPlaying || !hasStarted) return;
+        const sceneIdx = Math.min(3, Math.floor(storyTime / 11));
+        const chords = SCENE_CHORDS[sceneIdx];
+        const chord = chords[stepIdx % chords.length];
+        stepIdx++;
+
+        // Warm soft pad (octave lower)
+        chord.slice(0, 3).forEach((f) => {
+          playNote(f * 0.5, 0, 3.2, 0.045, 'triangle');
+        });
+
+        // Delicate piano / celesta arpeggio
+        chord.forEach((f, idx) => {
+          playNote(f, idx * 0.28, 2.3, 0.072, 'sine');
+        });
+
+        // Sparkling high celesta melody note in scenes 3 & 4
+        if (sceneIdx >= 2) {
+          const topFreq = chord[chord.length - 1] * 2;
+          playNote(topFreq, 1.3, 2.1, 0.038, 'sine');
+          if (sceneIdx === 3) {
+            playNote(chord[1] * 2, 2.05, 1.8, 0.032, 'sine');
+          }
+        }
+      }
+
+      function setSound(enable) {
+        soundEnabled = enable;
+        btnSound.classList.toggle('music-on', soundEnabled);
+        if (soundEnabled) {
+          initAudio();
+          if (audioCtx && masterGain) {
+            const now = audioCtx.currentTime;
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setTargetAtTime(0.45, now, 0.35);
+          }
+          if (!musicTimer) {
+            playMusicStep();
+            musicTimer = setInterval(playMusicStep, 2800);
+          }
+        } else {
+          if (audioCtx && masterGain) {
+            const now = audioCtx.currentTime;
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setTargetAtTime(0.0001, now, 0.25);
+          }
+          if (musicTimer) {
+            clearInterval(musicTimer);
+            musicTimer = null;
+          }
+        }
+      }
+
+      /* =====================================================================
+         7. VECTOR DRAWING HELPERS (Sky, Clouds, Aurora, Trees, Bridge, Couple)
+         ===================================================================== */
+      function drawVectorHeart(x, y, size, rot, color, alpha) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.scale(size, size);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, 0.32);
+        ctx.bezierCurveTo(-0.55, -0.22, -1.05, 0.22, 0, 1.0);
+        ctx.bezierCurveTo(1.05, 0.22, 0.55, -0.22, 0, 0.32);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawPaperLantern(x, y, scale, alpha, th, glowBoost = 1) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = alpha;
+
+        // Soft ambient radial glow
+        const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 48 * glowBoost);
+        g.addColorStop(0, th.lanternTop);
+        g.addColorStop(0.35, th.lanternMid);
+        g.addColorStop(1, 'rgba(255, 130, 90, 0)');
+        ctx.globalAlpha = alpha * 0.55;
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, 48 * glowBoost, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lantern body
+        ctx.globalAlpha = alpha;
+        const bodyGrad = ctx.createLinearGradient(0, -16, 0, 14);
+        bodyGrad.addColorStop(0, th.lanternTop);
+        bodyGrad.addColorStop(0.55, th.lanternMid);
+        bodyGrad.addColorStop(1, th.lanternLow);
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.moveTo(-11, -14);
+        ctx.quadraticCurveTo(0, -21, 11, -14);
+        ctx.lineTo(8, 12);
+        ctx.quadraticCurveTo(0, 16, -8, 12);
+        ctx.closePath();
+        ctx.fill();
+
+        // Inner flame core
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.beginPath();
+        ctx.ellipse(0, 8, 3.2, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawPineTree(x, y, scale, color) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = color;
+        ctx.fillRect(-3, -18, 6, 18);
+        for (let i = 0; i < 3; i++) {
+          const wy = -14 - i * 18;
+          const ww = 28 - i * 6;
+          ctx.beginPath();
+          ctx.moveTo(0, wy - 28);
+          ctx.lineTo(-ww, wy);
+          ctx.lineTo(ww, wy);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawParkLamp(x, y, height, onAmount, th) {
+        ctx.save();
+        ctx.translate(x, y);
+        // Pole
+        ctx.strokeStyle = '#121024';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -height);
+        ctx.stroke();
+
+        // Decorative arm
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-9, -height + 8);
+        ctx.lineTo(9, -height + 8);
+        ctx.stroke();
+
+        // Lantern glass
+        ctx.fillStyle = onAmount > 0.05 ? lerpColor('#2d2945', th.lampCore, onAmount) : '#25213d';
+        ctx.beginPath();
+        ctx.arc(0, -height - 3, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (onAmount > 0.02) {
+          const r = 56 + onAmount * 42;
+          const grad = ctx.createRadialGradient(0, -height - 3, 2, 0, -height - 3, r);
+          grad.addColorStop(0, th.lampCore);
+          grad.addColorStop(0.28, th.lampGlow);
+          grad.addColorStop(1, 'rgba(255, 175, 95, 0)');
+          ctx.globalAlpha = 0.58 * onAmount;
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, -height - 3, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawCouple(opts) {
+        const {
+          x, y, scale, t,
+          walking = false,
+          holdingHands = false,
+          hugging = false,
+          lookUp = 0,
+          boyDir = 1,
+          girlDir = -1,
+          separation = 24,
+          th
+        } = opts;
+
+        const stride = walking ? Math.sin(t * 6.2) : 0;
+        const bob = walking ? Math.abs(Math.sin(t * 6.2)) * 2.6 : Math.sin(t * 1.9) * 0.8;
+        const breeze = Math.sin(t * 2.6) * 1.0 + Math.sin(t * 5.2) * 0.35;
+        const blink = Math.sin(t * 0.9) > 0.985;
+
+        const halfSep = hugging ? 8 : (holdingHands ? 18 : separation);
+        const boyX = x - halfSep;
+        const girlX = x + halfSep;
+
+        // Warm glow between them when close
+        if (halfSep <= 24) {
+          const closeness = clamp(1 - (halfSep - 8) / 22);
+          const aura = ctx.createRadialGradient(x, y - 46 * scale, 2, x, y - 46 * scale, 56 * scale);
+          aura.addColorStop(0, `rgba(255, 215, 175, ${0.26 * closeness})`);
+          aura.addColorStop(1, 'rgba(255, 140, 170, 0)');
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(x, y - 46 * scale, 56 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // ---- BOY ----
+        ctx.save();
+        ctx.translate(boyX, y - bob * scale);
+        ctx.scale(scale * boyDir, scale);
+
+        // Legs
+        ctx.strokeStyle = '#0c0d20';
+        ctx.lineWidth = 6.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-2, -26);
+        ctx.lineTo(-2 - stride * 10, 0);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#151936';
+        ctx.beginPath();
+        ctx.moveTo(2, -26);
+        ctx.lineTo(2 + stride * 10, 0);
+        ctx.stroke();
+
+        // Coat torso
+        ctx.fillStyle = '#192242';
+        ctx.beginPath();
+        ctx.moveTo(-10, -58);
+        ctx.quadraticCurveTo(0, -64, 10, -58);
+        ctx.lineTo(13, -22);
+        ctx.quadraticCurveTo(0, -18, -13, -22);
+        ctx.closePath();
+        ctx.fill();
+
+        // Flowing scarf
+        ctx.strokeStyle = th.accent2;
+        ctx.lineWidth = 5.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-4, -56);
+        ctx.quadraticCurveTo(-18 - breeze * 4, -52 + breeze * 2, -28 - breeze * 7, -46 - breeze * 3);
+        ctx.stroke();
+
+        // Arm
+        ctx.strokeStyle = '#192242';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(6, -52);
+        if (hugging) {
+          ctx.lineTo(16, -46);
+        } else if (holdingHands) {
+          ctx.lineTo(18, -34);
+        } else {
+          ctx.lineTo(10 + stride * 6, -30);
+        }
+        ctx.stroke();
+
+        // Head (with gentle tilt)
+        ctx.save();
+        ctx.translate(0, -69);
+        ctx.rotate(-lookUp * 0.28 + Math.sin(t * 1.4) * 0.03);
+        ctx.fillStyle = '#f5d2be';
+        ctx.beginPath();
+        ctx.arc(0, 0, 10.5, 0, Math.PI * 2);
+        ctx.fill();
+        // Hair
+        ctx.fillStyle = '#181326';
+        ctx.beginPath();
+        ctx.arc(-1, -3, 10.8, Math.PI * 0.95, Math.PI * 2.1);
+        ctx.quadraticCurveTo(6, -6, -10, -3);
+        ctx.closePath();
+        ctx.fill();
+        // Eye (subtle blink)
+        if (!blink) {
+          ctx.fillStyle = '#1a1428';
+          ctx.beginPath();
+          ctx.arc(5, -1, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        ctx.restore();
+
+        // ---- GIRL ----
+        ctx.save();
+        ctx.translate(girlX, y - bob * 0.85 * scale);
+        ctx.scale(scale * girlDir, scale);
+
+        // Legs
+        ctx.strokeStyle = '#120e24';
+        ctx.lineWidth = 5.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-2, -24);
+        ctx.lineTo(-2 - stride * 8.5, 0);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(2, -24);
+        ctx.lineTo(2 + stride * 8.5, 0);
+        ctx.stroke();
+
+        // Flowing dress/skirt on breeze
+        const skirtWave = breeze * 3.8 + (walking ? 3 : 0);
+        ctx.fillStyle = th.accent2;
+        ctx.beginPath();
+        ctx.moveTo(-9, -56);
+        ctx.quadraticCurveTo(0, -61, 9, -56);
+        ctx.lineTo(18 + skirtWave, -15);
+        ctx.quadraticCurveTo(0, -10, -16 + skirtWave * 0.5, -15);
+        ctx.closePath();
+        ctx.fill();
+
+        // Soft highlight fold on dress
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.beginPath();
+        ctx.moveTo(-4, -54);
+        ctx.lineTo(3, -54);
+        ctx.lineTo(6 + skirtWave * 0.4, -16);
+        ctx.lineTo(-6, -16);
+        ctx.closePath();
+        ctx.fill();
+
+        // Arm
+        ctx.strokeStyle = '#f5d2be';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(5, -50);
+        if (hugging) {
+          ctx.lineTo(14, -46);
+        } else if (holdingHands) {
+          ctx.lineTo(16, -34);
+        } else {
+          ctx.lineTo(8 - stride * 5, -31);
+        }
+        ctx.stroke();
+
+        // Head & flowing hair
+        ctx.save();
+        ctx.translate(0, -67);
+        ctx.rotate(-lookUp * 0.28 + Math.sin(t * 1.5 + 0.6) * 0.03);
+        // Back flowing hair
+        ctx.fillStyle = '#291a2e';
+        ctx.beginPath();
+        ctx.moveTo(-8, -6);
+        ctx.quadraticCurveTo(-22 - breeze * 4, 8, -28 - breeze * 7, 24);
+        ctx.quadraticCurveTo(-12 - breeze * 3, 20, -2, 6);
+        ctx.closePath();
+        ctx.fill();
+
+        // Face
+        ctx.fillStyle = '#fae0cf';
+        ctx.beginPath();
+        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Top hair
+        ctx.fillStyle = '#291a2e';
+        ctx.beginPath();
+        ctx.arc(-1, -3, 10.5, Math.PI * 0.92, Math.PI * 2.08);
+        ctx.quadraticCurveTo(3, -5, -10, -2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Eye
+        if (!blink) {
+          ctx.fillStyle = '#1a1428';
+          ctx.beginPath();
+          ctx.arc(4.8, -1, 1.25, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        ctx.restore();
+      }
+
+      /* =====================================================================
+         8. SCENE RENDERERS
+         ===================================================================== */
+      function drawSkyAndAtmosphere(t, nightBlend, th, px, py) {
+        const sky = ctx.createLinearGradient(0, 0, 0, H * 0.78);
+        sky.addColorStop(0, lerpColor(th.sky1Low, th.skyNightTop, nightBlend));
+        sky.addColorStop(0.55, lerpColor(th.sky1Mid, th.skyNightMid, nightBlend));
+        sky.addColorStop(1, lerpColor(th.sky1Start, th.skyNightLow, nightBlend));
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        // Aurora / Nebula ribbons (vivid in Scenes 3 & 4)
+        const auroraAlpha = smooth(0.35, 0.8, nightBlend);
+        if (auroraAlpha > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = auroraAlpha;
+          for (let i = 0; i < 2; i++) {
+            const waveY = H * (0.18 + i * 0.11);
+            ctx.fillStyle = i === 0 ? th.aurora1 : th.aurora2;
+            ctx.beginPath();
+            ctx.moveTo(0, waveY);
+            for (let x = 0; x <= W; x += 60) {
+              const wy = waveY + Math.sin(x * 0.004 + t * 0.35 + i * 2) * 32 + Math.cos(x * 0.002 - t * 0.2) * 18;
+              ctx.lineTo(x, wy);
+            }
+            ctx.lineTo(W, waveY + 130);
+            ctx.lineTo(0, waveY + 130);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Twinkling Stars
+        const starVis = smooth(0.1, 0.75, nightBlend) * 0.92 + 0.18;
+        for (const s of stars) {
+          const op = (0.28 + (Math.sin(t * s.speed + s.phase) + 1) * 0.36) * starVis;
+          ctx.globalAlpha = op;
+          ctx.fillStyle = s.tint;
+          ctx.beginPath();
+          ctx.arc(s.x * W + px * 8, s.y * H + py * 5, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Shooting Stars (periodic)
+        if (Math.random() < 0.0055 * nightBlend && shootingStars.length < 2) {
+          shootingStars.push({
+            x: Math.random() * W * 0.8,
+            y: Math.random() * H * 0.28,
+            vx: 260 + Math.random() * 140,
+            vy: 90 + Math.random() * 60,
+            alpha: 1
+          });
+        }
+        for (let i = shootingStars.length - 1; i >= 0; i--) {
+          const ms = shootingStars[i];
+          const grad = ctx.createLinearGradient(ms.x, ms.y, ms.x - ms.vx * 0.35, ms.y - ms.vy * 0.35);
+          grad.addColorStop(0, `rgba(255,250,235,${ms.alpha})`);
+          grad.addColorStop(1, 'rgba(255,250,235,0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(ms.x, ms.y);
+          ctx.lineTo(ms.x - ms.vx * 0.35, ms.y - ms.vy * 0.35);
+          ctx.stroke();
+        }
+
+        // Crescent Moon
+        const moonX = W * 0.78 + px * 10;
+        const moonY = H * 0.2 + py * 6;
+        const moonGlow = ctx.createRadialGradient(moonX, moonY, 6, moonX, moonY, 105);
+        moonGlow.addColorStop(0, 'rgba(255, 248, 214, 0.85)');
+        moonGlow.addColorStop(0.35, 'rgba(253, 228, 184, 0.22)');
+        moonGlow.addColorStop(1, 'rgba(253, 228, 184, 0)');
+        ctx.fillStyle = moonGlow;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 105, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(moonX, moonY);
+        ctx.fillStyle = '#fff8dc';
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = lerpColor(th.sky1Mid, th.skyNightMid, nightBlend);
+        ctx.beginPath();
+        ctx.arc(9, -7, 23, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Soft drifting clouds
+        ctx.save();
+        ctx.fillStyle = th.accent;
+        ctx.globalAlpha = 0.08 + (1 - nightBlend) * 0.06;
+        for (const c of clouds) {
+          const cx = ((c.x + t * c.speed) % 1.3 - 0.15) * W + px * 12;
+          const cy = c.y * H;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, 85 * c.scale, 19 * c.scale, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx + 38 * c.scale, cy - 10 * c.scale, 55 * c.scale, 16 * c.scale, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawMountains(horizonY, th, px, py, offset = 0) {
+        // Far ridge
+        ctx.fillStyle = th.mountainFar;
+        ctx.beginPath();
+        ctx.moveTo(-40, horizonY + 80);
+        for (let x = -40; x <= W + 40; x += 40) {
+          const nx = (x + offset * 0.2) * 0.0045;
+          const mh = Math.sin(nx) * 48 + Math.cos(nx * 2.1) * 26 + 52;
+          ctx.lineTo(x + px * 14, horizonY - mh + py * 6);
+        }
+        ctx.lineTo(W + 60, horizonY + 80);
+        ctx.closePath();
+        ctx.fill();
+
+        // Mid ridge
+        ctx.fillStyle = th.mountainMid;
+        ctx.beginPath();
+        ctx.moveTo(-40, horizonY + 90);
+        for (let x = -40; x <= W + 40; x += 36) {
+          const nx = (x + offset * 0.45) * 0.0062;
+          const mh = Math.sin(nx + 1.4) * 32 + Math.cos(nx * 1.8) * 18 + 26;
+          ctx.lineTo(x + px * 22, horizonY - mh + py * 8);
+        }
+        ctx.lineTo(W + 60, horizonY + 90);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawLakeAndReflections(horizonY, t, th, px, showLanternReflections = false) {
+        const water = ctx.createLinearGradient(0, horizonY, 0, H);
+        water.addColorStop(0, th.waterTop);
+        water.addColorStop(1, th.waterLow);
+        ctx.fillStyle = water;
+        ctx.fillRect(0, horizonY, W, H - horizonY);
+
+        // Shimmering moon reflection path
+        const moonRefX = W * 0.78 + px * 10;
+        ctx.save();
+        for (let i = 0; i < 16; i++) {
+          const ry = horizonY + 12 + i * ((H - horizonY) / 18);
+          const rw = (36 - i * 1.1) + Math.sin(t * 2.5 + i) * 14;
+          ctx.fillStyle = th.accent;
+          ctx.globalAlpha = 0.07 + (1 - i / 16) * 0.14;
+          ctx.beginPath();
+          ctx.ellipse(moonRefX + Math.sin(t * 1.7 + i * 0.8) * 8, ry, Math.max(8, rw), 2.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Lantern reflections in water during finale / preview
+        if (showLanternReflections) {
+          ctx.save();
+          for (let i = 0; i < 12; i++) {
+            const fl = finaleLanterns[i];
+            const lx = fl.x * W + Math.sin(t * 0.8 + fl.sway) * 18;
+            const ry = horizonY + 14 + (i % 5) * 18;
+            const rg = ctx.createRadialGradient(lx, ry, 2, lx, ry, 24);
+            rg.addColorStop(0, th.lanternMid);
+            rg.addColorStop(1, 'rgba(255,150,90,0)');
+            ctx.globalAlpha = 0.24;
+            ctx.fillStyle = rg;
+            ctx.beginPath();
+            ctx.ellipse(lx, ry, 22, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawHeartConstellation(cx, cy, radius, progress, t, th) {
+        if (progress <= 0.01) return;
+        const beat = 1 + Math.sin(t * 3.1) * 0.032 + Math.sin(t * 6.2) * 0.01;
+        const pts = heartPoints.map((p) => ({
+          x: cx + p.x * radius * beat,
+          y: cy + p.y * radius * beat
+        }));
+
+        // Soft glowing aura behind heart
+        const aura = ctx.createRadialGradient(cx, cy, 10, cx, cy, radius * 1.65);
+        aura.addColorStop(0, 'rgba(255, 130, 175, 0.22)');
+        aura.addColorStop(0.55, 'rgba(253, 228, 184, 0.08)');
+        aura.addColorStop(1, 'rgba(255, 130, 175, 0)');
+        ctx.save();
+        ctx.globalAlpha = smooth(0, 0.5, progress);
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * 1.65, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Draw-on constellation lines
+        const totalSegs = pts.length;
+        ctx.strokeStyle = th.accent;
+        ctx.lineWidth = 1.9;
+        ctx.shadowColor = th.accent2;
+        ctx.shadowBlur = 12;
+        for (let i = 0; i < totalSegs; i++) {
+          const segStart = i / totalSegs;
+          const segT = clamp((progress - segStart) * totalSegs);
+          if (segT <= 0) break;
+          const a = pts[i];
+          const b = pts[(i + 1) % totalSegs];
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(lerp(a.x, b.x, segT), lerp(a.y, b.y, segT));
+          ctx.stroke();
+        }
+
+        // Constellation star vertices
+        ctx.shadowBlur = 10;
+        for (let i = 0; i < totalSegs; i++) {
+          const segT = clamp((progress - i / totalSegs) * 4);
+          if (segT <= 0) continue;
+          const p = pts[i];
+          ctx.fillStyle = '#fff9e8';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 2.2 + segT * 2.2 + Math.sin(t * 4 + i) * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawAmbientParticles(dt, t, th) {
+        const mode = th.particleMode;
+        for (const p of ambientParticles) {
+          if (mode === 'firefly') {
+            p.y -= p.speedY * dt * 0.7;
+            p.x += Math.sin(t * 1.2 + p.phase) * 0.015 * dt;
+            if (p.y < -0.05) { p.y = 1.05; p.x = Math.random(); }
+            const a = 0.25 + (Math.sin(t * 2.8 + p.phase) + 1) * 0.35;
+            const g = ctx.createRadialGradient(p.x * W, p.y * H, 0, p.x * W, p.y * H, p.size * 4.5);
+            g.addColorStop(0, th.accent);
+            g.addColorStop(1, 'rgba(253,228,184,0)');
+            ctx.globalAlpha = a;
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(p.x * W, p.y * H, p.size * 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (mode === 'snow') {
+            p.y += p.speedY * dt * 1.6;
+            p.x += Math.sin(t * 0.9 + p.phase) * 0.018 * dt;
+            if (p.y > 1.05) { p.y = -0.05; p.x = Math.random(); }
+            ctx.globalAlpha = 0.65;
+            ctx.fillStyle = '#eef8ff';
+            ctx.beginPath();
+            ctx.arc(p.x * W, p.y * H, p.size * 0.95, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // Sakura petals
+            p.y += p.speedY * dt * 1.5;
+            p.x += (0.02 + Math.sin(t * 1.3 + p.phase) * 0.022) * dt;
+            p.rot += p.vrot * dt;
+            if (p.y > 1.05 || p.x > 1.08) {
+              p.y = -0.05;
+              p.x = Math.random() * 1.1 - 0.1;
+            }
+            ctx.save();
+            ctx.translate(p.x * W, p.y * H);
+            ctx.rotate(p.rot);
+            ctx.globalAlpha = 0.78;
+            ctx.fillStyle = '#ffc2d4';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, p.size * 1.4, p.size * 0.78, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawDynamicFX(dt, t, th) {
+        // User-launched lanterns
+        for (let i = userLanterns.length - 1; i >= 0; i--) {
+          const l = userLanterns[i];
+          l.x += l.vx * dt + Math.sin(t * 1.4 + l.phase) * 14 * dt;
+          l.y += l.vy * dt;
+          if (l.y < -80) {
+            userLanterns.splice(i, 1);
+            continue;
+          }
+          drawPaperLantern(l.x, l.y, l.scale, l.alpha, th, 1.05);
+        }
+
+        // Burst sparkles, hearts & rings
+        for (let i = fxParticles.length - 1; i >= 0; i--) {
+          const p = fxParticles[i];
+          if (p.type === 'ring') {
+            p.r += (p.maxR - p.r) * dt * 4.2;
+            p.alpha -= dt * 1.15;
+            if (p.alpha <= 0) { fxParticles.splice(i, 1); continue; }
+            ctx.save();
+            ctx.globalAlpha = p.alpha;
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          } else {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vy += (p.type === 'heart' ? 35 : 18) * dt;
+            p.rot += p.vrot * dt;
+            p.life -= dt;
+            const a = clamp(p.life / p.maxLife);
+            if (a <= 0) { fxParticles.splice(i, 1); continue; }
+            if (p.type === 'heart') {
+              drawVectorHeart(p.x, p.y, p.size, p.rot, p.color, a);
+            } else {
+              ctx.save();
+              ctx.globalAlpha = a;
+              ctx.fillStyle = p.color;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+        }
+      }
+
+      /* =====================================================================
+         9. MAIN FRAME RENDER LOOP (4 Acts + Intro Preview)
+         ===================================================================== */
+      let hasStarted = false;
+      let isPlaying = true;
+      let isScrubbing = false;
+      let speed = 1;
+      let storyTime = 0;
+      let clockTime = 0;
+      let lastNow = performance.now();
+      let pointerX = 0, pointerY = 0;
+      let smoothPX = 0, smoothPY = 0;
+      let lastInteractionAt = performance.now();
+
+      function formatTime(sec) {
+        const s = Math.floor(clamp(sec, 0, DURATION));
+        return `0:${s.toString().padStart(2, '0')}`;
+      }
+
+      function updateSubtitle(text) {
+        if (!text) {
+          subtitleText.classList.remove('visible');
+          return;
+        }
+        if (subtitleText.textContent !== text) {
+          subtitleText.textContent = text;
+        }
+        subtitleText.classList.add('visible');
+      }
+
+      function renderFrame(now) {
+        const dt = Math.min(0.05, (now - lastNow) / 1000);
+        lastNow = now;
+        clockTime += dt;
+
+        // Smooth pointer parallax
+        smoothPX += (pointerX - smoothPX) * Math.min(1, dt * 5);
+        smoothPY += (pointerY - smoothPY) * Math.min(1, dt * 5);
+
+        // Update shooting stars
+        for (let i = shootingStars.length - 1; i >= 0; i--) {
+          shootingStars[i].x += shootingStars[i].vx * dt;
+          shootingStars[i].y += shootingStars[i].vy * dt;
+          shootingStars[i].alpha -= dt * 0.9;
+          if (shootingStars[i].alpha <= 0) shootingStars.splice(i, 1);
+        }
+
+        if (hasStarted && isPlaying && !isScrubbing) {
+          storyTime += dt * speed;
+          if (storyTime >= DURATION) {
+            storyTime = DURATION;
+          }
+        }
+
+        // Dim UI controls subtly after 4.5s of inactivity during playback
+        const idleMs = now - lastInteractionAt;
+        const shouldDim = hasStarted && isPlaying && !settingsPanel.classList.contains('open') && storyTime < 40 && idleMs > 4500;
+        controlDock.classList.toggle('ui-dim', shouldDim);
+        topHud.classList.toggle('ui-dim', shouldDim);
+
+        const th = THEMES[config.theme];
+        const horizonY = H * 0.68;
+
+        // ---- INTRO LIVE PREVIEW ----
+        if (!hasStarted) {
+          drawSkyAndAtmosphere(clockTime, 0.78, th, smoothPX, smoothPY);
+          drawMountains(horizonY, th, smoothPX, smoothPY, 0);
+          drawLakeAndReflections(horizonY, clockTime, th, smoothPX, true);
+          for (let i = 0; i < 8; i++) {
+            const fl = finaleLanterns[i];
+            const prog = (fl.offset + clockTime * fl.speed * 0.5) % 1;
+            const lx = fl.x * W + Math.sin(clockTime * 0.7 + fl.sway) * 18;
+            const ly = lerp(horizonY - 10, H * 0.08, prog);
+            const alpha = Math.sin(prog * Math.PI) * 0.9;
+            drawPaperLantern(lx, ly, fl.scale * 0.85, alpha, th);
+          }
+          drawAmbientParticles(dt, clockTime, th);
+          drawDynamicFX(dt, clockTime, th);
+          calligraphyOverlay.style.opacity = '0';
+          requestAnimationFrame(renderFrame);
+          return;
+        }
+
+        // Update HUD & Timeline
+        if (!isScrubbing) {
+          timeline.value = Math.round((storyTime / DURATION) * 1000);
+          timeReadout.textContent = formatTime(storyTime);
+        }
+
+        // Determine active scene
+        const sceneIdx = Math.min(3, Math.floor(storyTime / 11));
+        const names = [
+          'Сцена 1 • Зустріч',
+          'Сцена 2 • Поруч',
+          'Сцена 3 • Зоряне небо',
+          'Сцена 4 • Зізнання'
+        ];
+        sceneLabel.textContent = names[sceneIdx];
+        chapterChips.forEach((chip, i) => chip.classList.toggle('active', i === sceneIdx));
+
+        // Night transition across 0..22s
+        const nightBlend = easeInOutCubic(smooth(0, 20, storyTime));
+
+        // Sky, stars, moon, aurora, clouds
+        drawSkyAndAtmosphere(clockTime, nightBlend, th, smoothPX, smoothPY);
+
+        const baseScale = clamp(Math.min(W / 680, H / 520), 0.72, 1.25);
+
+        /* ------------------ ACT 1: ЗУСТРІЧ (0 - 11s) ------------------ */
+        if (storyTime < 11) {
+          const st = storyTime;
+          drawMountains(horizonY, th, smoothPX, smoothPY, 0);
+          drawLakeAndReflections(horizonY, clockTime, th, smoothPX, false);
+
+          // Shore pines
+          drawPineTree(W * 0.1 + smoothPX * 20, horizonY + 8, 1.25 * baseScale, th.ground);
+          drawPineTree(W * 0.16 + smoothPX * 20, horizonY + 6, 0.9 * baseScale, th.ground);
+          drawPineTree(W * 0.88 + smoothPX * 20, horizonY + 10, 1.3 * baseScale, th.ground);
+
+          // Wooden pier
+          const pierY = horizonY + 18;
+          ctx.fillStyle = '#181429';
+          ctx.fillRect(W * 0.14, pierY - 6, W * 0.72, 12);
+          for (let pxPos = 0.18; pxPos <= 0.84; pxPos += 0.11) {
+            ctx.fillRect(W * pxPos - 4, pierY + 6, 8, 52);
+          }
+
+          // Center pier lamp
+          drawParkLamp(W * 0.5, pierY - 6, 98 * baseScale, smooth(0.4, 2.2, st), th);
+
+          // Couple walking from opposite ends and meeting under lamp
+          const walkT = easeInOutCubic(smooth(0.5, 6.2, st));
+          const sep = lerp(W * 0.25, 22, walkT);
+          drawCouple({
+            x: W * 0.5,
+            y: pierY - 6,
+            scale: baseScale * 1.05,
+            t: clockTime,
+            walking: st >= 0.5 && st < 6.2,
+            separation: sep,
+            th
+          });
+
+          // Sparkles when they stop and look at each other
+          if (st > 6.2 && st < 7.2 && Math.random() < 0.25) {
+            fxParticles.push({
+              type: 'spark',
+              x: W * 0.5 + (Math.random() - 0.5) * 40,
+              y: pierY - 62 * baseScale + (Math.random() - 0.5) * 30,
+              vx: (Math.random() - 0.5) * 28,
+              vy: -20 - Math.random() * 25,
+              size: 2.2,
+              rot: 0, vrot: 0,
+              life: 0.9, maxLife: 0.9,
+              color: th.accent
+            });
+          }
+
+          // Subtitles
+          if (st >= 0.9 && st < 5.4) updateSubtitle('Серед мільярдів вогнів…');
+          else if (st >= 5.9 && st < 10.4) updateSubtitle('…один погляд змінив усе.');
+          else updateSubtitle('');
+
+          calligraphyOverlay.style.opacity = '0';
+          finaleActions.classList.remove('visible');
+        }
+
+        /* ------------------ ACT 2: ПОРУЧ (11 - 22s) ------------------ */
+        else if (storyTime < 22) {
+          const st = storyTime - 11;
+          const pan = st * 62;
+          drawMountains(horizonY, th, smoothPX, smoothPY, pan);
+
+          // Rolling hill alley
+          const hillY = horizonY + 12;
+          ctx.fillStyle = th.ground;
+          ctx.fillRect(0, hillY - 6, W, H - hillY + 40);
+
+          // Passing parallax trees
+          for (let i = 0; i < 6; i++) {
+            const tx = ((i * 290 - pan * 0.65) % (W + 320) + (W + 320)) % (W + 320) - 160;
+            drawPineTree(tx, hillY - 2, (0.85 + (i % 3) * 0.25) * baseScale, '#0b0a1c');
+          }
+
+          // Street lamps lighting up as the couple passes
+          for (let i = 0; i < 5; i++) {
+            const lx = ((i * 310 - pan * 1.15) % (W + 360) + (W + 360)) % (W + 360) - 120;
+            const lit = clamp(1 - (lx - W * 0.56) / 140);
+            drawParkLamp(lx, hillY - 4, 108 * baseScale, lit, th);
+          }
+
+          // Couple walking hand in hand
+          drawCouple({
+            x: W * 0.5,
+            y: hillY - 4,
+            scale: baseScale * 1.12,
+            t: clockTime,
+            walking: true,
+            holdingHands: true,
+            boyDir: 1,
+            girlDir: 1,
+            th
+          });
+
+          // Swaying foreground grass
+          ctx.strokeStyle = '#070716';
+          ctx.lineWidth = 2;
+          for (const g of grassBlades) {
+            const gx = ((g.x * W - pan * 1.45) % (W + 100) + (W + 100)) % (W + 100) - 50;
+            const sway = Math.sin(clockTime * 2.2 + g.phase) * 7 + g.bend;
+            ctx.beginPath();
+            ctx.moveTo(gx, H);
+            ctx.quadraticCurveTo(gx + sway * 0.5, H - g.h * 0.5, gx + sway, H - g.h);
+            ctx.stroke();
+          }
+
+          if (Math.random() < 0.16) {
+            fxParticles.push({
+              type: 'spark',
+              x: W * 0.46 + (Math.random() - 0.5) * 20,
+              y: hillY - 35 * baseScale + (Math.random() - 0.5) * 28,
+              vx: -28 - Math.random() * 20,
+              vy: -12 - Math.random() * 14,
+              size: 1.9,
+              rot: 0, vrot: 0,
+              life: 1.0, maxLife: 1.0,
+              color: th.accent
+            });
+          }
+
+          if (st >= 0.9 && st < 5.4) updateSubtitle('З тобою навіть тиша звучить як музика…');
+          else if (st >= 5.9 && st < 10.4) updateSubtitle('…а кожна мить стає домом.');
+          else updateSubtitle('');
+
+          calligraphyOverlay.style.opacity = '0';
+          finaleActions.classList.remove('visible');
+        }
+
+        /* ------------------ ACT 3: ЗОРЯНЕ НЕБО (22 - 33s) ------------------ */
+        else if (storyTime < 33) {
+          const st = storyTime - 22;
+          drawMountains(horizonY, th, smoothPX, smoothPY, 420);
+          drawLakeAndReflections(horizonY, clockTime, th, smoothPX, false);
+
+          // Distant warm city lights along far shore
+          for (const cl of cityLights) {
+            ctx.globalAlpha = 0.38 + Math.sin(clockTime * 2.4 + cl.phase) * 0.25;
+            ctx.fillStyle = cl.color;
+            ctx.beginPath();
+            ctx.arc(cl.x * W + smoothPX * 16, horizonY - 4 - cl.y * H, cl.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+
+          // Foreground hill crest
+          const crestY = H * 0.82;
+          ctx.fillStyle = th.ground;
+          ctx.beginPath();
+          ctx.moveTo(0, H);
+          ctx.quadraticCurveTo(W * 0.5, crestY - 48, W, H);
+          ctx.closePath();
+          ctx.fill();
+
+          // Hugging couple looking up at the sky
+          drawCouple({
+            x: W * 0.5,
+            y: crestY - 18,
+            scale: baseScale * 1.15,
+            t: clockTime,
+            hugging: true,
+            lookUp: smooth(1.0, 4.0, st),
+            th
+          });
+
+          // Released sky lantern rising into the heart constellation
+          const liftT = easeOutCubic(smooth(1.0, 6.2, st));
+          if (st < 7.2) {
+            const lx = W * 0.5 + Math.sin(liftT * Math.PI * 2) * 18;
+            const ly = lerp(crestY - 82 * baseScale, H * 0.31, liftT);
+            const ls = lerp(1.05, 0.42, liftT);
+            const la = 1 - smooth(5.8, 7.0, st);
+            drawPaperLantern(lx, ly, ls, la, th, 1.3);
+          }
+
+          // Constellation heart drawing on
+          const constProg = smooth(5.6, 10.6, st);
+          drawHeartConstellation(W * 0.5, H * 0.31, Math.min(W, H) * 0.19, constProg, clockTime, th);
+
+          if (st >= 0.8 && st < 5.6) updateSubtitle('Ти — моє тепло, моє натхнення і мій спокій.');
+          else if (st >= 6.1 && st < 10.5) updateSubtitle('Дякую, що ти є.');
+          else updateSubtitle('');
+
+          calligraphyOverlay.style.opacity = '0';
+          finaleActions.classList.remove('visible');
+        }
+
+        /* ------------------ ACT 4: ЗІЗНАННЯ (33 - 44s+) ------------------ */
+        else {
+          const st = storyTime - 33;
+          drawMountains(horizonY, th, smoothPX, smoothPY, 500);
+          drawLakeAndReflections(horizonY, clockTime, th, smoothPX, true);
+
+          // Rising golden lanterns from horizon
+          for (const fl of finaleLanterns) {
+            const prog = (fl.offset + clockTime * fl.speed) % 1;
+            const lx = fl.x * W + Math.sin(clockTime * 0.9 + fl.sway) * 20;
+            const ly = lerp(horizonY + 4, H * 0.04, prog);
+            const alpha = Math.sin(prog * Math.PI) * 0.92;
+            drawPaperLantern(lx, ly, fl.scale, alpha, th, 1.15);
+          }
+
+          // Full pulsing Heart Constellation
+          drawHeartConstellation(W * 0.5, H * 0.30, Math.min(W, H) * 0.21, 1, clockTime, th);
+
+          // Subtle hill silhouette with couple at bottom edge
+          const crestY = H * 0.88;
+          ctx.fillStyle = th.ground;
+          ctx.beginPath();
+          ctx.moveTo(0, H);
+          ctx.quadraticCurveTo(W * 0.5, crestY - 40, W, H);
+          ctx.closePath();
+          ctx.fill();
+          drawCouple({
+            x: W * 0.5,
+            y: crestY - 12,
+            scale: baseScale * 0.95,
+            t: clockTime,
+            hugging: true,
+            lookUp: 0.75,
+            th
+          });
+
+          // Calligraphic SVG stroke-dashoffset reveal
+          updateSubtitle('');
+          calligraphyOverlay.style.opacity = '1';
+
+          const drawT = smooth(0.4, 3.6, st);
+          calligraphyText.style.strokeDasharray = '1200';
+          calligraphyText.style.strokeDashoffset = (1200 * (1 - drawT)).toFixed(1);
+          const fillT = smooth(2.6, 4.4, st);
+          calligraphyText.style.fill = `rgba(255, 245, 242, ${(fillT * 0.96).toFixed(2)})`;
+
+          const toT = smooth(0.2, 1.6, st);
+          confessionTo.style.opacity = toT.toFixed(2);
+          confessionTo.style.transform = `translateY(${((1 - toT) * 10).toFixed(1)}px)`;
+
+          const subT = smooth(3.4, 5.0, st);
+          confessionSub.style.opacity = subT.toFixed(2);
+          confessionSub.style.transform = `translateY(${((1 - subT) * 12).toFixed(1)}px)`;
+
+          const fromT = smooth(4.6, 6.2, st);
+          confessionFrom.style.opacity = fromT.toFixed(2);
+          confessionFrom.style.transform = `translateY(${((1 - fromT) * 10).toFixed(1)}px)`;
+
+          // Show finale interactive buttons smoothly
+          if (st >= 5.2) {
+            finaleActions.classList.add('visible');
+          } else {
+            finaleActions.classList.remove('visible');
+          }
+        }
+
+        // Ambient & Interactive particles
+        drawAmbientParticles(dt, clockTime, th);
+        drawDynamicFX(dt, clockTime, th);
+
+        requestAnimationFrame(renderFrame);
+      }
+
+      /* =====================================================================
+         10. PERSONALIZATION SYNC & UI EVENTS
+         ===================================================================== */
+      function applyConfigToUI() {
+        const th = THEMES[config.theme];
+        document.documentElement.style.setProperty('--accent', th.accent);
+        document.documentElement.style.setProperty('--accent-2', th.accent2);
+
+        calligraphyText.textContent = config.msg.trim() || 'Я кохаю тебе';
+        confessionSub.textContent = config.sub.trim();
+        confessionTo.textContent = config.to.trim() ? `${config.to.trim()},` : '';
+        confessionTo.style.display = config.to.trim() ? 'block' : 'none';
+        confessionFrom.textContent = config.from.trim() ? `— ${config.from.trim()}` : '';
+        confessionFrom.style.display = config.from.trim() ? 'block' : 'none';
+
+        inputTo.value = config.to;
+        inputMsg.value = config.msg;
+        inputSub.value = config.sub;
+        inputFrom.value = config.from;
+
+        themeBtns.forEach((b) => b.classList.toggle('active', b.dataset.theme === config.theme));
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      function setPlaying(play) {
+        isPlaying = play;
+        iconPause.style.display = play ? 'block' : 'none';
+        iconPlay.style.display = play ? 'none' : 'block';
+        if (play && soundEnabled) initAudio();
+      }
+
+      function markActive() {
+        lastInteractionAt = performance.now();
+        controlDock.classList.remove('ui-dim');
+        topHud.classList.remove('ui-dim');
+      }
+
+      // Start button (also unlocks Web Audio on mobile)
+      startBtn.addEventListener('click', () => {
+        hasStarted = true;
+        storyTime = 0;
+        introOverlay.classList.add('hidden');
+        setPlaying(true);
+        setSound(true);
+        markActive();
+        spawnBurst(W * 0.5, H * 0.5, 20, true);
+      });
+
+      btnPlay.addEventListener('click', () => {
+        if (storyTime >= DURATION - 0.1) storyTime = 0;
+        setPlaying(!isPlaying);
+        markActive();
+      });
+
+      btnSound.addEventListener('click', () => {
+        setSound(!soundEnabled);
+        markActive();
+      });
+
+      btnSpeed.addEventListener('click', () => {
+        speed = speed === 1 ? 1.5 : 1;
+        btnSpeed.textContent = `${speed}x`;
+        markActive();
+      });
+
+      function restartStory() {
+        storyTime = 0;
+        setPlaying(true);
+        finaleActions.classList.remove('visible');
+        markActive();
+      }
+
+      btnReplay.addEventListener('click', restartStory);
+      btnWatchAgain.addEventListener('click', restartStory);
+      btnCelebrate.addEventListener('click', () => {
+        triggerCelebrationCascade();
+        markActive();
+      });
+
+      timeline.addEventListener('input', () => {
+        isScrubbing = true;
+        storyTime = (Number(timeline.value) / 1000) * DURATION;
+        timeReadout.textContent = formatTime(storyTime);
+        markActive();
+      });
+      timeline.addEventListener('change', () => {
+        isScrubbing = false;
+      });
+
+      chapterChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          storyTime = parseFloat(chip.dataset.time);
+          setPlaying(true);
+          markActive();
+        });
+      });
+
+      // Personalization panel toggle
+      btnSettings.addEventListener('click', (e) => {
+        e.stopPropagation();
+        settingsPanel.classList.toggle('open');
+        markActive();
+      });
+      btnCloseSettings.addEventListener('click', () => settingsPanel.classList.remove('open'));
+
+      [inputTo, inputMsg, inputSub, inputFrom].forEach((inp) => {
+        inp.addEventListener('input', () => {
+          config.to = inputTo.value;
+          config.msg = inputMsg.value;
+          config.sub = inputSub.value;
+          config.from = inputFrom.value;
+          applyConfigToUI();
+        });
+      });
+
+      themeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          config.theme = btn.dataset.theme;
+          applyConfigToUI();
+        });
+      });
+
+      // Safe clipboard copy with execCommand fallback
+      btnCopyLink.addEventListener('click', () => {
+        const url = buildShareUrl();
+        try {
+          const temp = document.createElement('textarea');
+          temp.value = url;
+          temp.setAttribute('readonly', '');
+          temp.style.position = 'fixed';
+          temp.style.opacity = '0';
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand('copy');
+          document.body.removeChild(temp);
+          showToast('Посилання скопійовано ✨');
+        } catch (err) {
+          showToast('Не вдалося скопіювати');
+        }
+      });
+
+      // Pointer parallax & tap interactions
+      window.addEventListener('pointermove', (e) => {
+        pointerX = (e.clientX / Math.max(1, W)) * 2 - 1;
+        pointerY = (e.clientY / Math.max(1, H)) * 2 - 1;
+        markActive();
+      });
+
+      appEl.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('#control-dock, #top-hud, #settings-panel, #intro-overlay, #finale-actions')) return;
+        markActive();
+        spawnBurst(e.clientX, e.clientY, 15, true);
+        if (hasStarted && storyTime >= 22) {
+          spawnUserLantern(e.clientX, e.clientY);
+        }
+      });
+
+      // Keyboard controls: Space (play/pause), Left/Right (jump scenes)
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (hasStarted) {
+            if (storyTime >= DURATION - 0.1) storyTime = 0;
+            setPlaying(!isPlaying);
+          }
+        } else if (e.code === 'ArrowRight' && hasStarted) {
+          const nextScene = Math.min(3, Math.floor(storyTime / 11) + 1);
+          storyTime = nextScene * 11;
+          markActive();
+        } else if (e.code === 'ArrowLeft' && hasStarted) {
+          const prevScene = Math.max(0, Math.floor((storyTime - 0.5) / 11));
+          storyTime = prevScene * 11;
+          markActive();
+        }
+      });
+
+      // Initialize
+      loadConfigFromHash();
+      applyConfigToUI();
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      window.onload = () => {
+        lastNow = performance.now();
+        requestAnimationFrame(renderFrame);
+      };
+    })();
+  </script>
+</body>
+</html>
